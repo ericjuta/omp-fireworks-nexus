@@ -1,0 +1,75 @@
+# omp-fireworks-nexus
+
+A [Fireworks Nexus](https://docs.fireworks.ai/nexus) provider for [Oh My Pi](https://github.com/can1357/oh-my-pi).
+
+Nexus is a Fireworks plan that bills a router instead of named models. Its API key
+serves only that router: `auto` (the documented alias), or `nexus` / `firerouter`
+(the aliases Fireworks' own error message lists). Asking for a concrete model —
+`glm-5p3-flash`, `deepseek-v4p1-flash-1017`, `accounts/fireworks/...` — returns
+`FORBIDDEN: Your Nexus plan includes the Nexus router (firerouter, nexus or auto)`.
+The router then picks a backend per turn (GLM 5.3 Flash, Kimi K3, DeepSeek V4.1
+Flash, and Claude/GPT once a provider credential is attached to the Nexus account).
+
+omp 19.4 does not ship a Nexus provider, so this extension registers one. It adds
+three things over a bare `models.yml` entry:
+
+| Change | Why |
+|---|---|
+| Gzip request bodies | Fireworks inflates `gzip` and rejects `br`/`zstd` with `400 Unable to parse request body as JSON`. Transcript bodies shrink ~5–15×; a refusal is replayed once plain and compression is then off for the process. |
+| `upstreamModel` capture | The served backend is named only in the response body (`chunk.model`), which the OpenAI adapter drops. The extension records it, so `/stats` shows `routed models`. |
+| Real per-turn cost | The router is priced per served backend, so the model table is `$0` and omp otherwise reports $0. Fireworks' `usage.cost` is written to the turn's cost. |
+
+The router's choice also appears in the status line as `Nexus → <served model>`.
+
+## Install
+
+```sh
+omp plugin install 'git+https://github.com/ericjuta/omp-fireworks-nexus.git#v0.1.0'
+```
+
+Or from a checkout: `omp plugin link /path/to/omp-fireworks-nexus`.
+
+## Key
+
+This package holds no credential. The provider's `apiKey` is a command resolved at
+request time, so the key can come from an environment variable or 1Password.
+
+Either set the key directly:
+
+```sh
+export FIREWORKS_NEXUS_API_KEY=fw_...
+```
+
+or point at a 1Password item, optionally with a service-account token file:
+
+```sh
+export FIREWORKS_NEXUS_KEY_OP_REF='op://Private/Fireworks Nexus/credential'
+export FIREWORKS_NEXUS_OP_TOKEN_FILE="$HOME/.config/op/service-account-token"
+```
+
+Put those in `~/.omp/agent/.env` to make them apply to every omp session. The
+extension passes the token through the environment of `op read`, so neither the
+token nor the key appears in omp output or session files.
+
+Then pick a model:
+
+```sh
+omp models ls fireworks-nexus
+omp -p --model fireworks-nexus/auto 'Reply with exactly: pong'
+```
+
+Open sessions need `/reload` (or a restart) to see the provider.
+
+## Development
+
+```sh
+bun install
+bun run check   # tsc --noEmit && bun test
+```
+
+## Licence
+
+MIT. The gzip wrapper and the response tap are adapted from the request
+compression in [charmbracelet/pi-hyper-provider](https://github.com/charmbracelet/pi-hyper-provider)
+(MIT, Copyright (c) Charmbracelet, Inc.), rewritten for Fireworks' gzip-only
+support.

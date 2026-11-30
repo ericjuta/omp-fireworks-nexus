@@ -1,0 +1,30 @@
+{
+	"name": "@ericjuta/omp-fireworks-nexus",
+	"version": "0.1.0",
+	"description": "Fireworks Nexus router provider for Oh My Pi: gzip request bodies, served-model and real cost capture",
+	"license": "MIT",
+	"type": "module",
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/ericjuta/omp-fireworks-nexus.git"
+	},
+	"files": ["index.ts", "src", "README.md", "LICENSE"],
+	"engines": {
+		"bun": ">=1.3.0",
+		"omp": ">=19.4.0"
+	},
+	"omp": {
+		"extensions": ["./index.ts"]
+	},
+	"scripts": {
+		"check": "bun run typecheck && bun test",
+		"typecheck": "tsc --noEmit",
+		"test": "bun test"
+	},
+	"devDependencies": {
+		"@oh-my-pi/pi-ai": "19.4.0",
+		"@oh-my-pi/pi-coding-agent": "19.4.0",
+		"@types/bun": "^1.3.14",
+		"typescript": "^7.0.2"
+	}
+}
