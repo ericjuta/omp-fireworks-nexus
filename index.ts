@@ -37,6 +37,14 @@ const STATUS_KEY = "fireworks-nexus-route";
  * Nexus resolves its key at request time instead of baking one into the
  * registration, so the package can be public and the same checkout works with
  * an environment variable or a 1Password service account.
+ *
+ * `op read` starts a cache daemon that idles for 24 hours unless one is already
+ * running. On Linux omp waits for every process a key command leaves behind,
+ * so that daemon held the command open until omp's 10 second limit and the key
+ * it had already printed was thrown away ("No API key for provider"). The
+ * command therefore stops the daemon its own read started: that one is a child
+ * of the command's parent, while a daemon that was already running belongs to
+ * another parent and is left alone.
  */
 const API_KEY_COMMAND = `!if [ -n "$FIREWORKS_NEXUS_API_KEY" ]; then
 	printf %s "$FIREWORKS_NEXUS_API_KEY"
@@ -47,7 +55,11 @@ if [ -z "$OP_SERVICE_ACCOUNT_TOKEN" ] && [ -n "$FIREWORKS_NEXUS_OP_TOKEN_FILE" ]
 	OP_SERVICE_ACCOUNT_TOKEN=$(cat "$FIREWORKS_NEXUS_OP_TOKEN_FILE")
 	export OP_SERVICE_ACCOUNT_TOKEN
 fi
-exec op read "$FIREWORKS_NEXUS_KEY_OP_REF"`;
+key=$(op read "$FIREWORKS_NEXUS_KEY_OP_REF")
+status=$?
+pkill -P "$PPID" -x op 2>/dev/null
+[ "$status" -eq 0 ] || exit "$status"
+printf %s "$key"`;
 
 /**
  * Router aliases the Nexus plan accepts. They select the same pool; `auto` is
