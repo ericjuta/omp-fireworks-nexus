@@ -28,6 +28,7 @@ import { AssistantMessageEventStream as EventStream } from "@oh-my-pi/pi-ai/util
 import type { ExtensionAPI } from "@oh-my-pi/pi-coding-agent";
 import { createGzipCompressor } from "./src/compression.ts";
 import { type NexusOutcome, tapNexusEvents } from "./src/sse.ts";
+import { nexusUsageProvider } from "./src/usage.ts";
 
 const PROVIDER = "fireworks-nexus";
 const BASE_URL = "https://api.fireworks.ai/inference/v1";
@@ -82,6 +83,9 @@ export default function fireworksNexus(pi: ExtensionAPI): void {
 		baseUrl: BASE_URL,
 		api: "openai-completions",
 		apiKey: API_KEY_COMMAND,
+		// The plan meter is on the Nexus control plane, not the inference path;
+		// this is what `omp usage` and credential ranking read.
+		usage: nexusUsageProvider,
 		// `reasoning` without `thinking` lets the catalog classify the effort
 		// dial per served class; Fireworks itself accepts every level for `auto`.
 		models: ROUTER_IDS.map(id => ({

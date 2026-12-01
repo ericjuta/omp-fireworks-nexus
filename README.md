@@ -11,20 +11,21 @@ The router then picks a backend per turn (GLM 5.3 Flash, Kimi K3, DeepSeek V4.1
 Flash, and Claude/GPT once a provider credential is attached to the Nexus account).
 
 omp 19.4 does not ship a Nexus provider, so this extension registers one. It adds
-three things over a bare `models.yml` entry:
+four things over a bare `models.yml` entry:
 
 | Change | Why |
 |---|---|
 | Gzip request bodies | Fireworks inflates `gzip` and rejects `br`/`zstd` with `400 Unable to parse request body as JSON`. Transcript bodies shrink ~5–15×; a refusal is replayed once plain and compression is then off for the process. |
 | `upstreamModel` capture | The served backend is named only in the response body (`chunk.model`), which the OpenAI adapter drops. The extension records it, so `/stats` shows `routed models`. |
 | Real per-turn cost | The router is priced per served backend, so the model table is `$0` and omp otherwise reports $0. Fireworks' `usage.cost` is written to the turn's cost. |
+| Plan usage meter | `omp usage` shows the Nexus plan. Fireworks reports the included-usage percentage for the plan period and the rolling five-hour window through an undocumented endpoint; without a reader the plan is invisible to omp and to usage-based credential ranking. |
 
 The router's choice also appears in the status line as `Nexus → <served model>`.
 
 ## Install
 
 ```sh
-omp plugin install 'git+https://github.com/ericjuta/omp-fireworks-nexus.git#v0.1.0'
+omp plugin install 'git+https://github.com/ericjuta/omp-fireworks-nexus.git#v0.2.0'
 ```
 
 Or from a checkout: `omp plugin link /path/to/omp-fireworks-nexus`.
@@ -59,6 +60,27 @@ omp -p --model fireworks-nexus/auto 'Reply with exactly: pong'
 ```
 
 Open sessions need `/reload` (or a restart) to see the provider.
+
+## Plan usage
+
+```sh
+omp usage --provider fireworks-nexus
+```
+
+Reads `GET /v1/accounts/<acct>/users/<user>/nexusPlanUsage` with the same key,
+after resolving the account and user through `/v1/accounts` and
+`/v1/accounts/<acct>/users`. The response carries only percentages — no dollars,
+no absolute allowance:
+
+| Window | Meaning |
+|---|---|
+| `Nexus 5 Hour` | Rolling five-hour included usage; resets when the window rolls. |
+| `Nexus Plan Period` | The whole plan period (Pro: `nexusPlans.currentPeriodStartTime` → `currentPeriodEndTime`). |
+
+`overageStatus: OVERAGE_STATUS_DISABLED` means there is no paid overage: at
+100 % Fireworks pauses turns until the window resets. Cross-check actual spend
+with `omp stats` — Fireworks bills the served backend, and the plan meter does
+not expose a currency amount.
 
 ## Development
 
