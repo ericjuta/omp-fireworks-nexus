@@ -29,7 +29,7 @@ route metadata clears the indicator. `/stats` retains the original backend ID.
 ## Install
 
 ```sh
-omp plugin install 'git+https://github.com/ericjuta/omp-fireworks-nexus.git#v0.2.0'
+omp plugin install 'git+https://github.com/ericjuta/omp-fireworks-nexus.git#v0.3.0'
 ```
 
 Or from a checkout: `omp plugin link /path/to/omp-fireworks-nexus`.
