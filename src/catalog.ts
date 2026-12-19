@@ -46,7 +46,7 @@ export async function refresh(key: string) {
 		signal: AbortSignal.timeout(8000),
 	});
 	if (!response.ok) throw Error("Catalog unavailable");
-	const { data } = (await response.json()) as { data: unknown[] };
+	const { data } = (await response.json()) as { data: typeof snapshot };
 	const n = parseCatalog(data).length;
 	mkdirSync(dir, { recursive: true, mode: 0o700 });
 	const temp = file + "." + crypto.randomUUID();
