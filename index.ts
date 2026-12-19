@@ -112,17 +112,38 @@ export default function fireworksNexus(pi: ExtensionAPI): void {
 		},
 	});
 
-	// The router's choice is only visible in the response body, so the status
-	// line is set from the finalized message rather than response headers.
-	pi.on("message_end", (event, ctx) => {
-		const message = event.message;
-		if (message.role !== "assistant" || message.provider !== PROVIDER) {
+	// Only a finalized assistant message confirms which backend served a request.
+	let previous: string | undefined;
+	pi.on("session_switch", (_, ctx) => {
+		previous = undefined;
+		if (ctx.hasUI) ctx.ui.setStatus(STATUS_KEY, undefined);
+	});
+	pi.on("message_end", ({ message }, ctx) => {
+		if (!ctx.hasUI || message.role !== "assistant") return;
+		const served = message.provider === PROVIDER ? message.upstreamModel : undefined;
+		// Never render arbitrary terminal escapes from a response body.
+		if (!served || !/^[a-zA-Z0-9._:/-]{1,160}$/.test(served)) {
+			previous = undefined;
 			ctx.ui.setStatus(STATUS_KEY, undefined);
 			return;
 		}
-		const served = message.upstreamModel;
-		ctx.ui.setStatus(STATUS_KEY, served ? `Nexus → ${served}` : undefined);
+		const router = message.model === "auto" ? "Nexus Auto" : message.model === "firerouter" ? "Nexus FireRouter" : "Nexus";
+		const label = backendLabel(served);
+		ctx.ui.setStatus(STATUS_KEY, `${router} → ${label}`);
+		if (previous && previous !== served) {
+			const before = backendLabel(previous);
+			const change = before === label ? `${previous} → ${served}` : `${before} → ${label}`;
+			ctx.ui.notify(`Nexus switched: ${change}`, "info");
+		}
+		previous = served;
 	});
+}
+
+function backendLabel(id: string): string {
+	const name = id.split("/").pop() || id;
+	return name
+		.replace(/^deepseek-v(\d+)p(\d+)-flash(?:-\d{4})?(?:-ultrafast)?$/, "DeepSeek V$1.$2 Flash")
+		.replace(/^glm-(\d+)p(\d+)-flash$/, "GLM $1.$2 Flash");
 }
 
 /**

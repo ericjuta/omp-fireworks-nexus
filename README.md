@@ -20,7 +20,11 @@ four things over a bare `models.yml` entry:
 | Real per-turn cost | The router is priced per served backend, so the model table is `$0` and omp otherwise reports $0. Fireworks' `usage.cost` is written to the turn's cost. |
 | Plan usage meter | `omp usage` shows the Nexus plan. Fireworks reports the included-usage percentage for the plan period and the rolling five-hour window through an undocumented endpoint; without a reader the plan is invisible to omp and to usage-based credential ranking. |
 
-The router's choice also appears in the status line as `Nexus → <served model>`.
+After a reply finishes, the status line shows the last confirmed route, e.g.
+`Nexus Auto → DeepSeek V4.1 Flash`. It stays visible through tool calls and user
+messages. A change in backend ID triggers one informational notice; the first
+reply is silent. Switching sessions, a reply from another provider, or missing
+route metadata clears the indicator. `/stats` retains the original backend ID.
 
 ## Install
 
