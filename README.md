@@ -2,13 +2,16 @@
 
 A [Fireworks Nexus](https://docs.fireworks.ai/nexus) provider for [Oh My Pi](https://github.com/can1357/oh-my-pi).
 
-Nexus is a Fireworks plan that bills a router instead of named models. Its API key
-serves only that router: `auto` (the documented alias), or `nexus` / `firerouter`
-(the aliases Fireworks' own error message lists). Asking for a concrete model —
-`glm-5p3-flash`, `deepseek-v4p1-flash-1017`, `accounts/fireworks/...` — returns
-`FORBIDDEN: Your Nexus plan includes the Nexus router (firerouter, nexus or auto)`.
-The router then picks a backend per turn (GLM 5.3 Flash, Kimi K3, DeepSeek V4.1
-Flash, and Claude/GPT once a provider credential is attached to the Nexus account).
+Select `fireworks-nexus/deepseek-v4p1-flash-1214-ultrafast` for speed,
+`fireworks-nexus/deepseek-v4p1-flash-1214` for lower cost, or `fireworks-nexus/auto`
+for routing. Replace old `nexus` and `firerouter` aliases with `auto`.
+Pinned responses must confirm the requested ID at completion. A mismatch or
+missing ID fails the turn; streamed text may already be visible. No Auto retry.
+
+Use `/nexus-refresh` then restart OMP to update the bundled coding catalog.
+The last successful list lives in `~/.cache/omp-fireworks-nexus/coding.json`.
+Standard, fast and ultrafast entries are candidates, not proof of access.
+Use a Nexus key, not a PAYG key.
 
 omp 19.4 does not ship a Nexus provider, so this extension registers one. It adds
 four things over a bare `models.yml` entry:
@@ -29,7 +32,7 @@ route metadata clears the indicator. `/stats` retains the original backend ID.
 ## Install
 
 ```sh
-omp plugin install 'git+https://github.com/ericjuta/omp-fireworks-nexus.git#v0.3.0'
+omp plugin install 'git+https://github.com/ericjuta/omp-fireworks-nexus.git#v0.4.0'
 ```
 
 Or from a checkout: `omp plugin link /path/to/omp-fireworks-nexus`.

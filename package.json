@@ -1,7 +1,7 @@
 {
 	"name": "@ericjuta/omp-fireworks-nexus",
-	"version": "0.3.0",
-	"description": "Fireworks Nexus router provider for Oh My Pi: gzip request bodies, served-model and real cost capture",
+	"version": "0.4.0",
+	"description": "Fireworks Nexus model provider for Oh My Pi: gzip request bodies, served-model and real cost capture",
 	"license": "MIT",
 	"type": "module",
 	"repository": {

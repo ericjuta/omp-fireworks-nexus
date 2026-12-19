@@ -1,0 +1,152 @@
+[
+  {
+    "id": "accounts/fireworks/models/deepseek-v4p1-flash",
+    "serverless_mode": "standard",
+    "context_length": 1048576,
+    "input_modalities": [
+      "text",
+      "image"
+    ]
+  },
+  {
+    "id": "accounts/fireworks/models/deepseek-v4p1-flash-1017",
+    "serverless_mode": "standard",
+    "context_length": 1048576,
+    "input_modalities": [
+      "text",
+      "image"
+    ]
+  },
+  {
+    "id": "accounts/fireworks/models/deepseek-v4p1-flash-1017",
+    "serverless_mode": "ultrafast",
+    "context_length": 1048576,
+    "input_modalities": [
+      "text",
+      "image"
+    ]
+  },
+  {
+    "id": "accounts/fireworks/models/deepseek-v4p1-flash-1214",
+    "serverless_mode": "standard",
+    "context_length": 1048576,
+    "input_modalities": [
+      "text",
+      "image"
+    ]
+  },
+  {
+    "id": "accounts/fireworks/models/deepseek-v4p1-flash-1214",
+    "serverless_mode": "ultrafast",
+    "context_length": 1048576,
+    "input_modalities": [
+      "text",
+      "image"
+    ]
+  },
+  {
+    "id": "accounts/fireworks/models/ember-1",
+    "serverless_mode": "standard",
+    "context_length": 1048576,
+    "input_modalities": [
+      "text",
+      "image"
+    ]
+  },
+  {
+    "id": "accounts/fireworks/models/glm-5p3",
+    "serverless_mode": "standard",
+    "context_length": 1048576,
+    "input_modalities": [
+      "text"
+    ]
+  },
+  {
+    "id": "accounts/fireworks/models/glm-5p3",
+    "serverless_mode": "fast",
+    "context_length": 1048576,
+    "input_modalities": [
+      "text"
+    ]
+  },
+  {
+    "id": "accounts/fireworks/models/glm-5p3-flash",
+    "serverless_mode": "standard",
+    "context_length": 1048576,
+    "input_modalities": [
+      "text",
+      "image"
+    ]
+  },
+  {
+    "id": "accounts/fireworks/models/kimi-k3",
+    "serverless_mode": "standard",
+    "context_length": 1048576,
+    "input_modalities": [
+      "text",
+      "image"
+    ]
+  },
+  {
+    "id": "accounts/fireworks/models/kimi-k3",
+    "serverless_mode": "fast",
+    "context_length": 1048576,
+    "input_modalities": [
+      "text",
+      "image"
+    ]
+  },
+  {
+    "id": "accounts/fireworks/models/kimi-k3p1-pro",
+    "serverless_mode": "standard",
+    "context_length": 1048576,
+    "input_modalities": [
+      "text",
+      "image"
+    ]
+  },
+  {
+    "id": "accounts/fireworks/models/kimi-k3p1-pro",
+    "serverless_mode": "ultrafast",
+    "context_length": 1048576,
+    "input_modalities": [
+      "text",
+      "image"
+    ]
+  },
+  {
+    "id": "accounts/fireworks/models/minimax-m3",
+    "serverless_mode": "standard",
+    "context_length": 512000,
+    "input_modalities": [
+      "text"
+    ]
+  },
+  {
+    "id": "accounts/fireworks/models/minimax-m3p1-flash",
+    "serverless_mode": "standard",
+    "context_length": 1048576,
+    "input_modalities": [
+      "text",
+      "image"
+    ]
+  },
+  {
+    "id": "accounts/fireworks/models/minimax-m4",
+    "serverless_mode": "standard",
+    "context_length": 1048576,
+    "input_modalities": [
+      "text",
+      "image"
+    ]
+  },
+  {
+    "id": "accounts/fireworks/models/muse-spark-open",
+    "serverless_mode": "standard",
+    "context_length": 1048576,
+    "input_modalities": [
+      "text",
+      "image"
+    ]
+  }
+]

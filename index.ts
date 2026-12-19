@@ -1,13 +1,5 @@
 // Fireworks Nexus (https://docs.fireworks.ai/nexus) as an omp provider.
 //
-// Nexus is a plan on a Fireworks account, separate from a pay-per-token key.
-// Its key serves only the Nexus router — `auto`, `nexus` or `firerouter` — never
-// a named model: asking for `glm-5p3` or `deepseek-v4p1-flash` directly returns
-// FORBIDDEN. The router picks a Fireworks open model per turn and, once an
-// Anthropic/OpenAI credential is attached to the Nexus account, may pick Claude
-// or GPT instead. Every response body names the model that actually ran, so
-// this extension records it as `upstreamModel`.
-//
 // Fireworks prices the router per served backend, so the model cost table here
 // is all zeros and the real per-turn charge is taken from `usage.cost` that
 // Fireworks reports in its own usage payload.
@@ -17,12 +9,7 @@
 // `op read "$FIREWORKS_NEXUS_KEY_OP_REF"` (optionally with a service-account
 // token from $FIREWORKS_NEXUS_OP_TOKEN_FILE). See README for setup.
 
-import type {
-	Api,
-	AssistantMessage,
-	AssistantMessageEventStream,
-	Model,
-} from "@oh-my-pi/pi-ai";
+import type { Api, AssistantMessage, AssistantMessageEventStream, Model } from "@oh-my-pi/pi-ai";
 import { streamOpenAICompletions } from "@oh-my-pi/pi-ai/providers/openai-completions";
 import { AssistantMessageEventStream as EventStream } from "@oh-my-pi/pi-ai/utils/event-stream";
 import type { ExtensionAPI } from "@oh-my-pi/pi-coding-agent";
@@ -62,23 +49,28 @@ pkill -P "$PPID" -x op 2>/dev/null
 [ "$status" -eq 0 ] || exit "$status"
 printf %s "$key"`;
 
-/**
- * Router aliases the Nexus plan accepts. They select the same pool; `auto` is
- * the documented name and the other two are the aliases Fireworks' own
- * FORBIDDEN message lists. Naming any concrete model instead is refused.
- */
-const ROUTER_IDS = ["auto", "nexus", "firerouter"] as const;
-
-// Every backend Fireworks routes to reports this context length. The router's
-// own catalog row reports none.
-const CONTEXT_WINDOW = 1_048_576;
-// Fireworks accepts more, but the slowest backends the router can pick do not
-// usefully stream that far.
+import { catalog, refresh, matches } from "./src/catalog.ts";
+import { promisify } from "node:util";
+import { execFile } from "node:child_process";
 const MAX_TOKENS = 131_072;
 
 export default function fireworksNexus(pi: ExtensionAPI): void {
 	const compress = createGzipCompressor();
 
+	pi.registerCommand?.("nexus-refresh", {
+		description: "Refresh Nexus coding models for the next launch",
+		async handler(_, ctx) {
+			try {
+				const { stdout } = await promisify(execFile)("sh", ["-c", API_KEY_COMMAND.slice(1)], {
+					timeout: 10000,
+				});
+				const n = await refresh(stdout.trim());
+				ctx.ui.notify(`Cached ${n} Nexus models. Restart OMP.`, "info");
+			} catch {
+				ctx.ui.notify("Nexus refresh failed; keeping previous catalog.", "error");
+			}
+		},
+	});
 	pi.registerProvider(PROVIDER, {
 		baseUrl: BASE_URL,
 		api: "openai-completions",
@@ -88,15 +80,15 @@ export default function fireworksNexus(pi: ExtensionAPI): void {
 		usage: nexusUsageProvider,
 		// `reasoning` without `thinking` lets the catalog classify the effort
 		// dial per served class; Fireworks itself accepts every level for `auto`.
-		models: ROUTER_IDS.map(id => ({
+		models: catalog().map(({ id, image, contextWindow }) => ({
 			id,
 			name: `Fireworks Nexus (${id})`,
 			api: "openai-completions" as const,
 			reasoning: true,
-			input: ["text", "image"] as ("text" | "image")[],
+			input: (image ? ["text", "image"] : ["text"]) as ("text" | "image")[],
 			// Billed per served backend; the real charge is reported per turn.
 			cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
-			contextWindow: CONTEXT_WINDOW,
+			contextWindow,
 			maxTokens: MAX_TOKENS,
 		})),
 		stream(model, context, options) {
@@ -108,7 +100,7 @@ export default function fireworksNexus(pi: ExtensionAPI): void {
 				...options,
 				fetch: compress(tapNexusEvents(outcome, options.fetch)),
 			});
-			return patchOutcome(inner, outcome);
+			return patchOutcome(inner, outcome, model.id);
 		},
 	});
 
@@ -127,7 +119,8 @@ export default function fireworksNexus(pi: ExtensionAPI): void {
 			ctx.ui.setStatus(STATUS_KEY, undefined);
 			return;
 		}
-		const router = message.model === "auto" ? "Nexus Auto" : message.model === "firerouter" ? "Nexus FireRouter" : "Nexus";
+		const router =
+			message.model === "auto" ? "Nexus Auto" : message.model === "firerouter" ? "Nexus FireRouter" : "Nexus";
 		const label = backendLabel(served);
 		ctx.ui.setStatus(STATUS_KEY, `${router} → ${label}`);
 		if (previous && previous !== served) {
@@ -153,13 +146,27 @@ function backendLabel(id: string): string {
 function patchOutcome(
 	inner: AssistantMessageEventStream,
 	outcome: NexusOutcome,
+	requested: string,
 ): AssistantMessageEventStream {
 	const out = new EventStream();
 	void (async () => {
 		try {
 			for await (const event of inner) {
-				if (event.type === "done") applyOutcome(event.message, outcome);
-				else if (event.type === "error") applyOutcome(event.error, outcome);
+				if (event.type === "done") {
+					applyOutcome(event.message, outcome);
+					if (!matches(requested, outcome.servedModel)) {
+						out.push({
+							type: "error",
+							reason: "error",
+							error: {
+								...event.message,
+								stopReason: "error",
+								errorMessage: `Nexus did not confirm ${requested}; no Auto fallback.`,
+							},
+						});
+						return;
+					}
+				} else if (event.type === "error") applyOutcome(event.error, outcome);
 				out.push(event);
 			}
 		} catch (error) {
@@ -176,7 +183,7 @@ function patchOutcome(
  */
 function applyOutcome(message: AssistantMessage | undefined, outcome: NexusOutcome): void {
 	if (!message) return;
-	if (outcome.servedModel && outcome.servedModel !== message.model) {
+	if (outcome.servedModel && (message.model !== "auto" || outcome.servedModel !== message.model)) {
 		message.upstreamModel = outcome.servedModel;
 	}
 	const cost = outcome.cost;
